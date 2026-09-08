@@ -1,0 +1,12 @@
+node_modules/
+dist/
+docs/
+*.tsbuildinfo
+*.tgz
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.vscode/*
+!.vscode/extensions.json 
+.DS_Store
+Thumbs.db
