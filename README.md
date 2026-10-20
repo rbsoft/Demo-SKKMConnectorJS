@@ -185,7 +185,7 @@ export default [
 ## Лицензия
 
 Распространяется свободно по лицензии **MIT** — см.
-[README коннектора](https://github.com/rbsoft03/SKKMConnectorJS/blob/main/README.md).
+[README коннектора](https://github.com/rbsoft/SKKMConnectorJS/blob/main/README.md).
 
 **Разработчик:** Ершов Евгений / RBSoft · [rbsoft.ru](https://rbsoft.ru) ·
 [online@rbsoft.ru](mailto:online@rbsoft.ru)
