@@ -8,10 +8,8 @@ import { defineConfig } from "vite";
 export default defineConfig({
     plugins: [react(), tailwindcss()],
     server: {
-        // host: true — слушать и IPv4, и IPv6 (0.0.0.0 / ::). Без этого на части
-        // Windows-машин "localhost" резолвится в IPv6 (::1), а Vite по умолчанию
-        // слушает только IPv4 — браузер получает ERR_CONNECTION_REFUSED именно
-        // на localhost, хотя 127.0.0.1 при этом работает.
+        port: 5176,
+        strictPort: true,
         host: true,
         proxy: {
             "/api": "http://localhost:3001",
