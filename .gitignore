@@ -1,6 +1,5 @@
 node_modules/
 dist/
-docs/
 *.tsbuildinfo
 *.tgz
 npm-debug.log*
