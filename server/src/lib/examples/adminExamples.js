@@ -1,133 +1,199 @@
-import { DeviceSettings, ServiceSettings, ProxyConfig, DeviceType, ConnectionMethod } from "RBSoftSkkm";
-const KKT_GROUP = "Администрирование|ККТ";
-const SERVICE_GROUP = "Администрирование|Служба";
-class AdminExamples {
-    async deviceList({ kkm }) {
-        await kkm.GetDeviceList();
-    }
-    async getDeviceListByPool({ kkm }) {
-        kkm.PoolName = "pool";
-        await kkm.GetDeviceListByPool();
-    }
-    async connect({ kkm, deviceName }) {
-        kkm.DeviceName = deviceName;
-        await kkm.Connect();
-    }
-    buildDeviceSettings(deviceName, cashierName, cashierVatin) {
-        const settings = new DeviceSettings();
-        settings.DeviceName = deviceName;
-        settings.DeviceType = DeviceType.Shtrih;
-        settings.Available = true;
-        settings.MethodConnection = ConnectionMethod.Com;
-        settings.PortNumber = 1;
-        settings.BaudRate = 9600;
-        settings.IpAddress = "192.168.0.109";
-        settings.TcpPort = 7778;
-        settings.Password = "30";
-        settings.SerialNumber = "0392790042005043";
-        settings.SenderEmail = "ivanov@mail.ru";
-        settings.Cashier = cashierName;
-        settings.CashierVatin = cashierVatin;
-        settings.Vatin = "7700000000";
-        settings.OrganizationName = "ООО 'Ромашка'";
-        settings.SaleAddress = "г.Улан-Удэ, ул.Виноградная, д11А, офис 25";
-        settings.ClientSaleLocation = "Офис";
-        settings.TimeoutConnection = 5000;
-        settings.TimeoutWaitForPrinting = 60000;
-        settings.OfdAddress = "ofd.example.ru";
-        settings.OfdPort = 7777;
-        return settings;
-    }
-    async addDevice({ kkm, deviceName, cashierName, cashierVatin }) {
-        kkm.DeviceName = deviceName;
-        kkm.DeviceSettings = this.buildDeviceSettings(deviceName, cashierName, cashierVatin);
-        await kkm.AddDevice();
-    }
-    async updateDevice({ kkm, deviceName, cashierName, cashierVatin }) {
-        kkm.DeviceName = deviceName;
-        kkm.DeviceSettings = this.buildDeviceSettings(deviceName, cashierName, cashierVatin);
-        await kkm.UpdateDevice();
-    }
-    async deleteDevice({ kkm, deviceName }) {
-        kkm.DeviceName = deviceName;
-        await kkm.DeleteDevice();
-    }
-    async lineLength({ kkm, deviceName }) {
-        kkm.DeviceName = deviceName;
-        await kkm.GetLineLength();
-    }
-    async status({ kkm, deviceName }) {
-        kkm.DeviceName = deviceName;
-        await kkm.GetStatus();
-    }
-    async shiftStatus({ kkm, deviceName }) {
-        kkm.DeviceName = deviceName;
-        await kkm.GetShiftStatus();
-    }
-    async totals({ kkm, deviceName }) {
-        kkm.DeviceName = deviceName;
-        await kkm.GetTotals();
-    }
-    async rebootDevice({ kkm, deviceName }) {
-        kkm.DeviceName = deviceName;
-        await kkm.RebootDevice();
-    }
-    async setDeviceFont({ kkm, deviceName }) {
-        kkm.DeviceName = deviceName;
-        const settings = new DeviceSettings();
-        settings.TemplateSettingH1 = "1";
-        settings.TemplateSettingH2 = "1";
-        settings.TemplateSettingH3 = "2";
-        settings.TemplateSettingH4 = "2";
-        settings.TemplateSettingH5 = "2";
-        kkm.DeviceSettings = settings;
-        await kkm.SetDeviceFont();
-    }
-    async getPoolList({ kkm }) {
-        await kkm.GetPoolList();
-    }
-    async overAll({ kkm, deviceName }) {
-        kkm.DeviceName = deviceName;
-        await kkm.GetOverAll();
-    }
-    async getServiceSettings({ kkm }) {
-        await kkm.GetServiceSettings();
-    }
-    async saveServiceSettings({ kkm }) {
-        const proxy = new ProxyConfig();
-        proxy.IsUseProxy = false;
-        proxy.IpAddress = "";
-        proxy.Port = 0;
-        proxy.Name = "";
-        proxy.Password = "";
-        const settings = new ServiceSettings();
-        settings.WcfServicePort = 4398;
-        settings.WebServicePort = 8888;
-        settings.ServiceTimeOut = "00:00:15";
-        settings.ProxyServerSettings = proxy;
-        settings.MaxQueueSize = 100;
-        settings.RepeatPrintingOnError = false;
-        kkm.ServiceSettings = settings;
-        await kkm.SaveServiceSettings();
-    }
-}
-const examples = new AdminExamples();
-const definitions = [
-    { id: "deviceList", group: KKT_GROUP, title: "Список ККМ", needDevice: false, method: "GET", run: (s) => examples.deviceList(s) },
-    { id: "getDeviceListByPool", group: KKT_GROUP, title: "Список ККТ по пулу", method: "GET", run: (s) => examples.getDeviceListByPool(s) },
-    { id: "connect", group: KKT_GROUP, title: "Информация о ККТ", method: "GET", run: (s) => examples.connect(s) },
-    { id: "addDevice", group: KKT_GROUP, title: "Добавление ККТ", method: "POST", run: (s) => examples.addDevice(s) },
-    { id: "deleteDevice", group: KKT_GROUP, title: "Удаление ККТ", method: "DELETE", run: (s) => examples.deleteDevice(s) },
-    { id: "updateDevice", group: KKT_GROUP, title: "Редактирование ККТ", method: "PUT", run: (s) => examples.updateDevice(s) },
-    { id: "lineLength", group: KKT_GROUP, title: "Ширина строки", method: "GET", run: (s) => examples.lineLength(s) },
-    { id: "status", group: KKT_GROUP, title: "Статус ККМ", method: "GET", run: (s) => examples.status(s) },
-    { id: "shiftStatus", group: KKT_GROUP, title: "Статус смены", method: "GET", run: (s) => examples.shiftStatus(s) },
-    { id: "totals", group: KKT_GROUP, title: "Итоги смены", method: "GET", run: (s) => examples.totals(s) },
-    { id: "rebootDevice", group: KKT_GROUP, title: "Перезапуск ККТ", method: "POST", run: (s) => examples.rebootDevice(s) },
-    { id: "setDeviceFont", group: KKT_GROUP, title: "Настройки шрифта шаблона", method: "POST", run: (s) => examples.setDeviceFont(s) },
-    { id: "getPoolList", group: KKT_GROUP, title: "Список пулов", method: "GET", run: (s) => examples.getPoolList(s) },
-    { id: "overAll", group: KKT_GROUP, title: "Общие счётчики", method: "GET", run: (s) => examples.overAll(s) },
-    { id: "getServiceSettings", group: SERVICE_GROUP, title: "Получение настроек службы", method: "GET", run: (s) => examples.getServiceSettings(s) },
-    { id: "saveServiceSettings", group: SERVICE_GROUP, title: "Сохранение настроек службы", method: "POST", run: (s) => examples.saveServiceSettings(s) },
+export default [
+    {
+        id: "DeviceList",
+        group: "Администрирование|ККТ",
+        title: "Список ККМ",
+        sortOrder: 0,
+        async run({ connector }) {
+            if (await connector.GetDeviceList()) {
+                for (const kkt of connector.DeviceList) {
+                    console.log(`Имя ККТ: ${kkt.DeviceName} Драйвер: ${kkt.Driver} Статус: ${kkt.DeviceStatusDescription}`);
+                }
+            } else {
+                console.log(`Код ошибки: ${connector.ErrorCode} ${connector.ErrorDescription}`);
+            }
+
+            return connector;
+        },
+    },
+    {
+        id: "GetDeviceListByPool",
+        group: "Администрирование|ККТ",
+        title: "Список ККТ по пулу",
+        sortOrder: 1,
+        async run({ connector, pool }) {
+            // Имя пула ККТ на сервере СККМ:
+            connector.Pool = pool;
+            if (await connector.GetDeviceListByPool()) {
+                for (const kkt of connector.DeviceList) {
+                    console.log(`Имя ККТ: ${kkt.DeviceName} Драйвер: ${kkt.Driver} Статус: ${kkt.DeviceStatusDescription}`);
+                }
+            } else {
+                console.log(`Код ошибки: ${connector.ErrorCode} ${connector.ErrorDescription}`);
+            }
+
+            return connector;
+        },
+    },
+    {
+        id: "GetKktInfo",
+        group: "Администрирование|ККТ",
+        title: "Информация о ККТ",
+        sortOrder: 2,
+        async run({ connector, deviceName }) {
+            // Имя ККТ:
+            connector.DeviceName = deviceName;
+
+            // Получаем данные ККТ:
+            if (await connector.GetKktInfo()) {
+                console.log(`Версия ФФД: ${connector.DeviceFfdVersion}`);
+                console.log(`Версия ФФД ФН: ${connector.DeviceFnFfdVersion}`);
+                console.log(`Часовая зона: ${connector.DeviceTimeZone}`);
+                console.log(`Фискальный режим: ${connector.DeviceIsFiscal}`);
+                console.log(`Ширина чековой ленты: ${connector.DeviceLineLength}`);
+                console.log(`Ширина чековой ленты в пикселях: ${connector.DeviceLineLengthPixels}`);
+                console.log(`Тип устройства: ${connector.DeviceClass}`);
+                console.log(`Заводской номер ККТ: ${connector.DeviceSerialNumber}`);
+                console.log(`Версия прошивки: ${connector.DeviceFirmwareVersion}`);
+                console.log(`Версия конфигурации прошивки устройства: ${connector.DeviceConfigurationVersion}`);
+                for (const license of connector.KktLicenses) {
+                    console.log(`Лицензия: ${license.Name} №${license.Number} с ${license.ValidFrom} по ${license.ValidUntil} версия ${license.UnitVersion} ${license.Description} активна: ${license.IsActive}`);
+                }
+                console.log(`Тип драйвера: ${connector.DriverType}`);
+                console.log(`Версия драйвера: ${connector.DriverVendor}`);
+                console.log(`Данные поставщика: ${connector.DriverVersion}`);
+            } else {
+                console.log(`Код ошибки: ${connector.ErrorCode} ${connector.ErrorDescription}`);
+            }
+
+            return connector;
+        },
+    },
+    {
+        id: "LineLength",
+        group: "Администрирование|ККТ",
+        title: "Ширина строки",
+        sortOrder: 6,
+        async run({ connector, deviceName }) {
+            // Имя ККТ:
+            connector.DeviceName = deviceName;
+            if (await connector.GetLineLength()) {
+                console.log(`Ширина строки в символах: ${connector.DeviceLineLength}`);
+                console.log(`Ширина строки в пикселях: ${connector.DeviceLineLengthPixels}`);
+            } else {
+                console.log(`Код ошибки: ${connector.ErrorCode} ${connector.ErrorDescription}`);
+            }
+
+            return connector;
+        },
+    },
+    {
+        id: "Status",
+        group: "Администрирование|ККТ",
+        title: "Статус ККМ",
+        sortOrder: 7,
+        async run({ connector, deviceName }) {
+            // Имя ККТ:
+            connector.DeviceName = deviceName;
+            if (await connector.GetStatus()) {
+                console.log(`Фискальный режим: ${connector.DeviceIsFiscal}`);
+                console.log(`Не доступна информационная система маркировки: ${connector.IsIsmDisconnected}`);
+                console.log(`Не доступен оператор информационной системы маркировки, оператор фискальных данн: ${connector.IsOfdDisconnected}`);
+                console.log(`Находится ли фискальный накопитель в состоянии ошибки: ${connector.IsFnError}`);
+                console.log(`Номер чека: ${connector.CheckNumber}`);
+                console.log(`Сумма выручки: ${connector.TotalSum}`);
+                console.log(`Время открытия кассовой смены: ${connector.OpenShiftDate}`);
+                console.log(`Смена открыта: ${connector.IsShiftOpened}`);
+                console.log(`Смена истекла: ${connector.IsShiftExpired}`);
+                console.log(`Код ошибки: ${connector.ErrorCode}`);
+                console.log(`Описание ошибки устройства по данным драйвера: ${connector.ErrorCodeDescription}`);
+                console.log(`Ширина чековой ленты в символах: ${connector.DeviceLineLength}`);
+                console.log(`Статус лицензии Сервера ККМ: ${connector.LicenseStatus}`);
+                console.log(`Состояние смены: ${connector.ShiftState}`);
+                console.log(`Сумма наличных в денежном ящике: ${connector.CashBalance}`);
+                console.log(`Номер смены: ${connector.ShiftNumber}`);
+                console.log(`Присутствует ли фискальный накопитель: ${connector.IsFnPresent}`);
+                console.log(`Открыт денежный ящик: ${connector.IsDrawerOpened}`);
+                console.log(`Наличие чековой ленты: ${connector.IsCheckPaperPresent}`);
+                console.log(`Наличие контрольной ленты: ${connector.IsControlPaperPresent}`);
+                console.log(`Критическая ошибка ФН: ${connector.FnWarningsIsCriticalError}`);
+                console.log(`Память ФН переполнена: ${connector.FnWarningsIsMemoryOverflow}`);
+                console.log(`Исчерпан ресурс ФН: ${connector.FnWarningsIsResourceExhausted}`);
+                console.log(`Требуется срочная замена ФН: ${connector.FnWarningsIsNeedReplacement}`);
+                console.log(`Превышено время ожидания ответа от ОФД: ${connector.FnWarningsIsOfdTimeout}`);
+                console.log(`Время получения данных, время на Сервере ККМ: ${connector.ServerTime}`);
+                console.log(`Время в часах устройства: ${connector.DeviceTime}`);
+            } else {
+                console.log(`Код ошибки: ${connector.ErrorCode} ${connector.ErrorDescription}`);
+            }
+
+            return connector;
+        },
+    },
+    {
+        id: "ShiftStatus",
+        group: "Администрирование|ККТ",
+        title: "Статус смены",
+        sortOrder: 8,
+        async run({ connector, deviceName }) {
+            // Имя ККТ:
+            connector.DeviceName = deviceName;
+            if (await connector.GetShiftStatus()) {
+                console.log(`Номер чека: ${connector.CheckNumber}`);
+                console.log(`Номер смены: ${connector.ShiftNumber}`);
+                console.log(`Состояние смены: ${connector.ShiftState}`);
+                console.log(`Количество непереданных документов: ${connector.BacklogDocumentsCounter}`);
+            } else {
+                console.log(`Код ошибки: ${connector.ErrorCode} ${connector.ErrorDescription}`);
+            }
+
+            return connector;
+        },
+    },
+    {
+        id: "Totals",
+        group: "Администрирование|ККТ",
+        title: "Итоги смены",
+        sortOrder: 9,
+        async run({ connector, deviceName }) {
+            // Имя ККТ:
+            connector.DeviceName = deviceName;
+            if (await connector.GetTotals()) {
+                console.log(`Имя устройства: ${connector.ShiftNumber}`);
+                console.log(`Сумма наличных в денежном ящике: ${connector.CashBalance}`);
+                console.log(`Сумма внесений: ${connector.ShiftIncomeSum}`);
+                console.log(`Кол-во внесений: ${connector.ShiftIncomeCount}`);
+                console.log(`Сумма выемок: ${connector.ShiftOutcomeSum}`);
+                console.log(`Кол-во выемок: ${connector.ShiftOutcomeCount}`);
+                for (const counter of connector.Counter) {
+                    console.log(`Операция: ${counter.Operation} кол-во: ${counter.Count} сумма: ${counter.Sum} корр. кол-во: ${counter.SalesCorrectionCount} корр. сумма: ${counter.SalesCorrectionSum} наличные: ${counter.Cash} безнал: ${counter.Electronically} аванс: ${counter.Prepaid} кредит: ${counter.Credit} бартер: ${counter.Barter} скидка сумма: ${counter.DiscountSum} скидка кол-во: ${counter.DiscountCount} надбавка сумма: ${counter.AddingSum} надбавка кол-во: ${counter.AddingCount}`);
+                }
+            } else {
+                console.log(`Код ошибки: ${connector.ErrorCode} ${connector.ErrorDescription}`);
+            }
+
+            return connector;
+        },
+    },
+    {
+        id: "OverAll",
+        group: "Администрирование|ККТ",
+        title: "Общие счётчики",
+        sortOrder: 13,
+        async run({ connector, deviceName }) {
+            // Имя ККТ:
+            connector.DeviceName = deviceName;
+            if (await connector.GetOverall()) {
+                console.log(`Не обнуляемая сумма: ${connector.NonZeroSum}`);
+                console.log(`Сумма наличных в денежном ящике: ${connector.CashAmount}`);
+                for (const counter of connector.Counter) {
+                    console.log(`Операция: ${counter.Operation} кол-во: ${counter.Count} сумма: ${counter.Sum} корр. кол-во: ${counter.SalesCorrectionCount} корр. сумма: ${counter.SalesCorrectionSum} наличные: ${counter.Cash} безнал: ${counter.Electronically} аванс: ${counter.Prepaid} кредит: ${counter.Credit} бартер: ${counter.Barter} скидка сумма: ${counter.DiscountSum} скидка кол-во: ${counter.DiscountCount} надбавка сумма: ${counter.AddingSum} надбавка кол-во: ${counter.AddingCount}`);
+                }
+            } else {
+                console.log(`Код ошибки: ${connector.ErrorCode} ${connector.ErrorDescription}`);
+            }
+
+            return connector;
+        },
+    },
 ];
-export default definitions;

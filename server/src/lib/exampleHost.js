@@ -1,128 +1,165 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { SkkmConnector } from "RBSoftSkkm";
-export const GROUP_ORDER = [
-    "Авторизация",
-    "Служебные",
-    "Администрирование|ККТ",
-    "Администрирование|Служба",
-    "Работа с ККМ|Кассовые смены",
-    "Работа с ККМ|Отчеты",
-    "Работа с ККМ|Печать чеков",
-    "Работа с ККМ|Печать чеков|Примеры чеков",
-    "Работа с ККМ|Корректировочные чеки",
-    "Работа с ККМ|Корректировочные чеки|Корректировки ФФД 1.0.5",
-    "Работа с ККМ|Корректировочные чеки|Корректировки ФФД 1.2",
-    "Работа с ККМ|Денежный ящик",
-    "Работа с ККМ|Нефискальные чеки",
-    "Работа с ККМ|Нефискальные чеки|Рекламные чеки",
-    "Работа с ККМ|Нефискальные чеки|Работа с картинками",
-    "Работа с ККМ|Очередь",
-    "Работа с ККМ|Работа с маркировкой",
-    "Работа с ККМ|Фискализация",
-    "Работа с ККМ|Шаблоны чека",
-    "Работа с ККМ|Операции",
-];
+import { detectConnectorMethod, detectPanelFields, readRawExampleBody } from "./exampleSource.js";
+
+const ROOT_ORDER = ["Авторизация", "Служебные", "Администрирование", "Работа с ККМ"];
+
+const FOLDER_ORDER = {
+    "ККТ": 0,
+    "Служба": 1,
+    "Кассовые смены": 0,
+    "Отчеты": 1,
+    "Печать чеков": 2,
+    "Примеры чеков": 0,
+    "Корректировочные чеки": 3,
+    "Корректировки ФФД 1.0.5": 0,
+    "Корректировки ФФД 1.2": 1,
+    "Денежный ящик": 4,
+    "Нефискальные чеки": 5,
+    "Очередь": 6,
+    "Работа с маркировкой": 7,
+};
+
 function isExampleDefinition(value) {
-    return (typeof value === "object" &&
+    return (
+        typeof value === "object" &&
         value !== null &&
-        "id" in value &&
-        "run" in value &&
-        typeof value.run === "function");
+        typeof value.id === "string" &&
+        typeof value.run === "function"
+    );
 }
+
+function ordinalCompare(a, b) {
+    return a < b ? -1 : a > b ? 1 : 0;
+}
+
 let cachedExamples = null;
+
 export async function loadExamples() {
-    if (cachedExamples)
+    if (cachedExamples) {
         return cachedExamples;
+    }
+
     const dir = join(process.cwd(), "src", "lib", "examples");
     const files = readdirSync(dir).filter((f) => f.endsWith(".js"));
     const examples = [];
+
     for (const file of files) {
-        const name = file.replace(/\.js$/, "");
-        const mod = await import(`./examples/${name}.js`);
+        const mod = await import(`./examples/${file}`);
         const exported = mod.default;
-        if (Array.isArray(exported)) {
-            for (const item of exported) {
-                if (isExampleDefinition(item))
-                    examples.push(item);
-            }
-        }
-        else if (isExampleDefinition(exported)) {
-            examples.push(exported);
+        const list = Array.isArray(exported) ? exported : isExampleDefinition(exported) ? [exported] : [];
+
+        for (const raw of list) {
+            if (!isExampleDefinition(raw)) continue;
+            const body = readRawExampleBody(raw.id);
+            const methodName = raw.methodName ?? detectConnectorMethod(body, raw.id);
+            const fields = raw.fields ?? detectPanelFields(body, Boolean(raw.needGuid));
+            const groupPath = String(raw.group ?? "Прочее")
+                .split("|")
+                .map((s) => s.trim())
+                .filter((s) => s.length > 0);
+
+            examples.push({
+                id: raw.id,
+                groupPath: groupPath.length > 0 ? groupPath : ["Прочее"],
+                title: raw.title ?? raw.id,
+                methodName,
+                documentIdOptional: Boolean(raw.documentIdOptional),
+                guidOptional: Boolean(raw.guidOptional),
+                sortOrder: Number.isInteger(raw.sortOrder) ? raw.sortOrder : Number.MAX_SAFE_INTEGER,
+                fields,
+                run: raw.run,
+            });
         }
     }
+
     cachedExamples = examples;
     return examples;
 }
+
 export async function findExample(id) {
     const examples = await loadExamples();
-    return examples.find((e) => e.id === id);
+    return examples.find((e) => e.id === id) ?? null;
 }
-function orderIndex(path) {
-    const idx = GROUP_ORDER.indexOf(path);
-    return idx < 0 ? GROUP_ORDER.length : idx;
-}
+
+/**
+ * Строит дерево примеров по тем же правилам сортировки, что и Examples.BuildTree / SortNode в C#-демо:
+ * вложенные папки идут перед примерами и сортируются по FOLDER_ORDER, а примеры — по sortOrder и названию.
+ */
 export async function groupedExamples() {
     const examples = await loadExamples();
-    const nodes = new Map();
-    const childPaths = new Map();
-    const roots = [];
-    function ensureNode(path) {
-        let node = nodes.get(path);
-        if (!node) {
-            const segments = path.split("|");
-            node = { title: segments[segments.length - 1], items: [], children: [] };
-            nodes.set(path, node);
-            const parentPath = segments.slice(0, -1).join("|");
-            if (parentPath) {
-                ensureNode(parentPath);
-                const set = childPaths.get(parentPath) ?? new Set();
-                set.add(path);
-                childPaths.set(parentPath, set);
+    const roots = new Map();
+
+    function ensureFolder(parentChildren, title) {
+        let folder = parentChildren.find((c) => c.type === "folder" && c.title === title);
+        if (!folder) {
+            folder = { type: "folder", title, children: [] };
+            parentChildren.push(folder);
+        }
+        return folder;
+    }
+
+    for (const item of examples) {
+        const [rootTitle, ...rest] = item.groupPath;
+        let folder = roots.get(rootTitle);
+        if (!folder) {
+            folder = { type: "folder", title: rootTitle, children: [] };
+            roots.set(rootTitle, folder);
+        }
+        for (const part of rest) {
+            folder = ensureFolder(folder.children, part);
+        }
+        folder.children.push({
+            type: "item",
+            id: item.id,
+            title: item.title,
+            methodName: item.methodName,
+            fields: item.fields,
+            documentIdOptional: item.documentIdOptional,
+            guidOptional: item.guidOptional,
+            sortOrder: item.sortOrder,
+        });
+    }
+
+    function sortFolder(node) {
+        node.children.sort((a, b) => {
+            if (a.type === "folder" && b.type === "folder") {
+                const oa = FOLDER_ORDER[a.title] ?? Number.MAX_SAFE_INTEGER;
+                const ob = FOLDER_ORDER[b.title] ?? Number.MAX_SAFE_INTEGER;
+                return oa - ob || ordinalCompare(a.title, b.title);
             }
-            else if (!roots.includes(path)) {
-                roots.push(path);
+            if (a.type === "folder") return -1;
+            if (b.type === "folder") return 1;
+            const byOrder = a.sortOrder - b.sortOrder;
+            return byOrder !== 0 ? byOrder : ordinalCompare(a.title, b.title);
+        });
+
+        for (const child of node.children) {
+            if (child.type === "folder") {
+                sortFolder(child);
+            } else {
+                delete child.sortOrder;
             }
         }
         return node;
     }
-    for (const example of examples) {
-        const node = ensureNode(example.group);
-        node.items.push({ id: example.id, title: example.title, method: example.method });
-    }
-    function build(path) {
-        const node = nodes.get(path);
-        const childList = [...(childPaths.get(path) ?? [])]
-            .sort((a, b) => orderIndex(a) - orderIndex(b) || a.localeCompare(b, "ru"))
-            .map((childPath) => build(childPath));
-        return {
-            title: node.title,
-            items: [...node.items].sort((a, b) => a.title.localeCompare(b.title, "ru")),
-            children: childList,
-        };
-    }
-    return roots
-        .sort((a, b) => orderIndex(a) - orderIndex(b) || a.localeCompare(b, "ru"))
-        .map((path) => build(path));
+
+    return [...roots.values()]
+        .sort((a, b) => {
+            const ia = ROOT_ORDER.indexOf(a.title);
+            const ib = ROOT_ORDER.indexOf(b.title);
+            const oa = ia < 0 ? Number.MAX_SAFE_INTEGER : ia;
+            const ob = ib < 0 ? Number.MAX_SAFE_INTEGER : ib;
+            return oa - ob || ordinalCompare(a.title, b.title);
+        })
+        .map(sortFolder);
 }
+
+/** Единый экземпляр коннектора сессии демо-приложения (аналог Connector.Instance в C#-демо). */
 export function getSession() {
     if (!globalThis.__skkmSession) {
         globalThis.__skkmSession = new SkkmConnector();
     }
     return globalThis.__skkmSession;
-}
-export function applyConnection(connection) {
-    const session = getSession();
-    session.Host = connection.host.trim();
-    session.Port = connection.port;
-    session.Token = connection.token.trim();
-    session.ShiftsFrom = connection.shiftsFrom.trim();
-    session.ShiftsTo = connection.shiftsTo.trim();
-    return {
-        kkm: session,
-        deviceName: connection.device.trim(),
-        cashierName: connection.cashier.trim(),
-        cashierVatin: connection.cashierVatin.trim(),
-        documentId: connection.documentId.trim(),
-    };
 }
